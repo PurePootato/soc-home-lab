@@ -1,0 +1,9 @@
+#!/bin/bash
+# Prints the current public URL of the Cloudflare quick tunnel (changes every time soc-tunnel restarts)
+# and checks that it reaches the receiver. Only log lines since the current start of soc-tunnel count.
+since=$(systemctl show -p ActiveEnterTimestamp --value soc-tunnel 2>/dev/null)
+[ -n "$since" ] || { echo "soc-tunnel is not running (systemctl status soc-tunnel)"; exit 1; }
+url=$(journalctl -u soc-tunnel --since "$since" --no-pager -o cat 2>/dev/null | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1)
+if [ -z "$url" ]; then echo "no tunnel URL yet - wait 10 s and run again"; exit 1; fi
+echo "TUNNEL_URL=$url"
+if curl -fsS --max-time 10 "$url/health" >/dev/null 2>&1; then echo "tunnel check: OK"; else echo "tunnel check: not reachable yet (DNS can take ~30 s)"; fi

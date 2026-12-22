@@ -1,0 +1,17 @@
+[Unit]
+Description=SOC lab - Tines to Wazuh isolation bridge (pulls approved isolate/release jobs)
+After=network-online.target wazuh-manager.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/soc-lab/poller.env
+ExecStart=/var/ossec/framework/python/bin/python3 /opt/soc-lab/soc-isolation-poller.py
+Restart=always
+RestartSec=15
+User=root
+NoNewPrivileges=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

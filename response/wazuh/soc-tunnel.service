@@ -1,0 +1,17 @@
+[Unit]
+Description=SOC lab - Cloudflare quick tunnel publishing the isolation receiver (127.0.0.1:8787)
+After=network-online.target soc-isolation-receiver.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nobody
+ExecStart=/usr/local/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8787
+Restart=always
+RestartSec=15
+NoNewPrivileges=true
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

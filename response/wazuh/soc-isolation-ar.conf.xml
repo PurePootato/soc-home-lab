@@ -1,0 +1,27 @@
+<!-- SOC lab: isolation active responses (appended to /var/ossec/etc/ossec.conf by install-isolation-wazuh.sh).
+     They are never triggered by a rule (rule 100999 does not exist); the poller runs them on demand with
+     agent_control -b IP -f soc-isolate0 -u AGENT_ID after an analyst approves in Tines. -->
+<ossec_config>
+  <command>
+    <name>soc-isolate</name>
+    <executable>soc-isolate.cmd</executable>
+    <timeout_allowed>no</timeout_allowed>
+  </command>
+  <command>
+    <name>soc-release</name>
+    <executable>soc-release.cmd</executable>
+    <timeout_allowed>no</timeout_allowed>
+  </command>
+  <active-response>
+    <disabled>no</disabled>
+    <command>soc-isolate</command>
+    <location>local</location>
+    <rules_id>100999</rules_id>
+  </active-response>
+  <active-response>
+    <disabled>no</disabled>
+    <command>soc-release</command>
+    <location>local</location>
+    <rules_id>100999</rules_id>
+  </active-response>
+</ossec_config>
