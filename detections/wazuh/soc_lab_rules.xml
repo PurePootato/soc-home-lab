@@ -1,0 +1,44 @@
+<!--
+  SOC home lab - custom Wazuh rules
+  Install: /var/ossec/etc/rules/soc_lab_rules.xml (owner root:wazuh, mode 660), then restart wazuh-manager.
+
+  Detection 1: host discovery burst (MITRE TA0007 Discovery)
+    Finding from the T1082 test: Wazuh logged `systeminfo` only as level 3 events (67027 / 92032),
+    lost among ~900 low-level events per 15 minutes. One discovery command is normal admin work;
+    several different ones from the same host within two minutes is what an intruder does right after landing.
+-->
+<group name="soc_lab,discovery,">
+
+  <!-- 100100: a single discovery command (Sysmon Event 1). Kept low on purpose: alone it is noise. -->
+  <rule id="100100" level="5">
+    <if_sid>61603, 92031, 92032, 92033</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(systeminfo|whoami|hostname|ipconfig|net1?|nltest|quser|qwinsta|tasklist|arp|route|netstat|wmic|reg)\.exe$</field>
+    <options>no_full_log</options>
+    <description>SOC lab: discovery command $(win.eventdata.image) run by $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1082</id>
+      <id>T1033</id>
+      <id>T1016</id>
+      <id>T1087</id>
+    </mitre>
+    <group>soc_lab_discovery,</group>
+  </rule>
+
+  <!-- 100110: 4+ discovery commands on the same host within 2 minutes = hands-on-keyboard recon.
+       ignore="300": meant to stay quiet for 5 minutes after firing (first version fired 7 times for one recon session).
+       Observed in the lab (Wazuh 4.14.11): repeats still fired ~6 times per burst, so de-duplication is done
+       downstream in the Tines playbook (one case per host per 5 minutes). -->
+  <rule id="100110" level="12" frequency="4" timeframe="120" ignore="300">
+    <if_matched_group>soc_lab_discovery</if_matched_group>
+    <same_field>win.system.computer</same_field>
+    <options>no_full_log</options>
+    <description>SOC lab: discovery burst on $(win.system.computer) - 4+ recon commands in 2 minutes</description>
+    <mitre>
+      <id>T1082</id>
+      <id>T1033</id>
+      <id>T1016</id>
+    </mitre>
+    <group>soc_lab_discovery_burst,</group>
+  </rule>
+
+</group>

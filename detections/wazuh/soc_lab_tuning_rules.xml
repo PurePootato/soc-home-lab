@@ -1,0 +1,16 @@
+<!--
+  SOC lab - tuning (false positives found by detections/false-positive-check.ps1, 2026-12-20).
+-->
+<group name="soc_lab_tuning,">
+
+  <!-- Stock rule 92213 (level 15, "Executable file dropped in folder commonly used by malware") fires on every
+       PowerShell script run: PowerShell writes an AppLocker policy probe __PSScriptPolicyTest_*.ps1 to %TEMP%.
+       Benign and well known. Silenced only for powershell.exe writing exactly that file name. -->
+  <rule id="100900" level="0">
+    <if_sid>92213</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+AppData\\+Local\\+Temp\\+__PSScriptPolicyTest_[a-z0-9]+\.[a-z0-9]+\.ps1$</field>
+    <description>SOC lab tuning: PowerShell AppLocker policy test file (benign)</description>
+  </rule>
+
+</group>

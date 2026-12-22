@@ -1,0 +1,38 @@
+<!--
+  SOC home lab - custom Wazuh rules: persistence via scheduled tasks (MITRE T1053.005)
+  Install: /var/ossec/etc/rules/soc_lab_persistence_rules.xml (owner root:wazuh, mode 660), then restart wazuh-manager.
+
+  Finding from the T1053.005 test: Wazuh saw it (60228 "A scheduled task was created", 92154, 92032),
+  but only at level 3-4. Windows and installers create tasks all the time; what matters is a task that
+  starts at logon/boot and runs a shell or script interpreter. These rules raise exactly that to level 10.
+-->
+<group name="soc_lab,persistence,">
+
+  <!-- 100200: schtasks.exe /create with a logon or startup trigger that runs a shell or script host (Sysmon Event 1).
+       Tuned 2026-12-20: the false-positive check showed a logon task starting notepad.exe also matched. -->
+  <rule id="100200" level="10">
+    <if_sid>61603, 92031, 92032, 92033</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\schtasks\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^(?=.*\s/create\b)(?=.*\s/sc\s+(onlogon|onstart)\b)(?=.*\s/tr\s+[^/]*\b(cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32)(\.exe)?\b)</field>
+    <options>no_full_log</options>
+    <description>SOC lab: scheduled task created to run at logon/startup on $(win.system.computer): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>soc_lab_persistence,</group>
+  </rule>
+
+  <!-- 100201: Security 4698 - the new task itself has a logon/boot trigger and runs a shell or script host. -->
+  <rule id="100201" level="10">
+    <if_sid>60228</if_sid>
+    <!-- Task XML lists Triggers before Actions; "Command.{0,20}?" also covers an escaped &gt; -->
+    <field name="win.eventdata.taskContent" type="pcre2">(?is)(LogonTrigger|BootTrigger).*Command.{0,20}?(cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32)</field>
+    <options>no_full_log</options>
+    <description>SOC lab: new scheduled task $(win.eventdata.taskName) runs a shell/script at logon or boot</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>soc_lab_persistence,</group>
+  </rule>
+
+</group>
