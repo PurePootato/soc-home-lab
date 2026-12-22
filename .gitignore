@@ -1,0 +1,9 @@
+# secrets and local files: never commit
+LOCAL-NOTES*
+lab.env
+*.env
+!*.env.example
+*.story.json
+honeytoken/decoy-aws-credentials
+*.key
+*.pem
